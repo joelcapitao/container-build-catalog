@@ -75,7 +75,7 @@
         ],
         "groupName": "e2e-tests go modules",
         "schedule": [
-          "on sunday"
+          "monthly"
         ]
       },
       {

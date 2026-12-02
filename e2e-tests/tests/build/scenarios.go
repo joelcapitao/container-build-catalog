@@ -1,7 +1,6 @@
 package build
 
 import (
-	"fmt"
 	"strings"
 
 	"github.com/konflux-ci/e2e-tests/pkg/constants"
@@ -407,31 +406,41 @@ func GetScenario(scenarioName string) TestScenarioSpec {
 // GetScenarioEntries returns the entries for scenarios to run
 func GetScenarioEntries() []TableEntry {
 	var entries []TableEntry
-	// Scenario group takes precendence than scenario list if both set
-	scenario_group := utils.GetEnv(SCENARIO_GROUP_ENV, "")
-	if scenario_group == "" {
-		fmt.Println("scenario group is empty")
-		scenario_list := utils.GetEnv(SCENARIO_LIST_ENV, "sample-python-basic-oci-docker-build-oci-ta")
-		scenarioNames := strings.Split(scenario_list, ",")
+	// SCENARIO_GROUP takes precedence over SCENARIO_LIST if both are set.
+	scenarioGroup := utils.GetEnv(SCENARIO_GROUP_ENV, "")
+	scenarioList := utils.GetEnv(SCENARIO_LIST_ENV, "sample-python-basic-oci-docker-build-oci-ta")
+	GinkgoWriter.Printf("SCENARIO_GROUP: %s\n", scenarioGroup)
+	GinkgoWriter.Printf("SCENARIO_LIST: %s\n", scenarioList)
+
+	switch scenarioGroup {
+	case "":
+		scenarioNames := strings.Split(scenarioList, ",")
 		for _, scenarioName := range scenarioNames {
 			entries = append(entries, Entry("", scenarioName))
 		}
-		return entries
-	} else if scenario_group == "all" {
-		fmt.Println("Scenario group is all, so include both basic and hermetic scenario")
+		if len(entries) == 0 {
+			GinkgoWriter.Printf("No scenarios found for SCENARIO_LIST: %s\n", scenarioList)
+		} else {
+			GinkgoWriter.Printf("Running scenarios from SCENARIO_LIST: %s\n", scenarioList)
+		}
+	case "all":
+		GinkgoWriter.Printf("Running basic and hermetic scenarios\n")
 		for _, testScenario := range TestScenarios {
 			if testScenario.Group == "basic" || testScenario.Group == "hermetic" {
 				entries = append(entries, Entry("", testScenario.Name))
 			}
 		}
-		return entries
-	} else {
-		fmt.Println("For all other cases, run basic scenarios")
+	default:
 		for _, testScenario := range TestScenarios {
-			if testScenario.Group == "basic" {
+			if testScenario.Group == scenarioGroup {
 				entries = append(entries, Entry("", testScenario.Name))
 			}
 		}
-		return entries
+		if len(entries) == 0 {
+			GinkgoWriter.Printf("No scenarios found for SCENARIO_GROUP: %s\n", scenarioGroup)
+		} else {
+			GinkgoWriter.Printf("Running scenarios from SCENARIO_GROUP: %s\n", scenarioGroup)
+		}
 	}
+	return entries
 }
